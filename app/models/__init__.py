@@ -1,0 +1,12 @@
+"""
+Re-exports all SQLAlchemy models so that Alembic's env.py can automatically
+discover them via `from app.models import Base` without missing any table definitions.
+"""
+from app.db.base import Base
+
+from app.models.user import User
+from app.models.session import UserSession
+from app.models.research_query import ResearchQuery
+from app.models.report import Report
+
+__all__ = ["Base", "User", "UserSession", "ResearchQuery", "Report"]
