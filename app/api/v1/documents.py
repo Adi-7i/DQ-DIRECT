@@ -74,7 +74,19 @@ async def retrieve_document_sections(
         document_id=payload.document_id,
         section_type=payload.section_type,
     )
+    
+    from app.schemas.document import RetrievedSection
+    mapped_matches = [
+        RetrievedSection(
+            section_text=m.section_text,
+            similarity_score=m.similarity_score,
+            document_source=m.document_source,
+            section_type=m.section_type
+        )
+        for m in matches
+    ]
+    
     return DocumentRetrieveEnvelope(
-        data=DocumentRetrieveResponse(matches=matches),
+        data=DocumentRetrieveResponse(matches=mapped_matches),
         request_id=request.headers.get("X-Request-ID"),
     )
