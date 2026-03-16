@@ -1,17 +1,17 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Float, ForeignKey, Index, String, Text, JSON
+from sqlalchemy import JSON, Float, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 PG_JSONB = JSON().with_variant(JSONB, "postgresql")
 
 if TYPE_CHECKING:
     pass
-
-from app.db.base import Base
-from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class ResearchSource(Base, UUIDPrimaryKeyMixin, TimestampMixin):

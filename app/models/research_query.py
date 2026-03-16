@@ -1,18 +1,18 @@
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, Index, String, Text, JSON
+from sqlalchemy import JSON, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 PG_JSONB = JSON().with_variant(JSONB, "postgresql")
 
 if TYPE_CHECKING:
     from app.models.report import Report
     from app.models.user import User
-
-from app.db.base import Base
-from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class ResearchQuery(Base, UUIDPrimaryKeyMixin, TimestampMixin):

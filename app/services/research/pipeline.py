@@ -3,17 +3,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.integrations.model_router import ModelRouter
-from app.models.report import Report
 from app.models.research_query import ResearchQuery
 from app.models.research_source import ResearchSource
-from app.schemas.research import PlannerOutput, ResearchQueryRequest, ResearchReport
+from app.schemas.research import (
+    ExportMetadata,
+    LongFormReport,
+    PlannerOutput,
+    QualityReport,
+    ResearchQueryRequest,
+)
 
+# Phase 3 component imports
+from .citation import CitationService
 from .context_builder import ContextBuilderService
 from .embedding import EmbeddingService
+from .long_form_structurer import LongFormStructurerService
+from .memory import ResearchMemoryService
+from .pdf_export import PDFExportService
 
 # Phase 2 component imports
 from .planner import QueryPlannerService
+from .quality_guard import QualityGuardService
 from .reasoning import ReasoningService
+from .report_refinement import ReportRefinementService
 from .searchxng import SearchXNGService
 from .synthesis import SynthesisService
 from .webpage_analysis import WebpageAnalysisService
@@ -36,6 +48,9 @@ class ResearchPipeline:
         self.context_builder = ContextBuilderService(settings, model_router)
         self.reasoner = ReasoningService(settings, model_router)
         self.synthesizer = SynthesisService(settings, model_router)
+        # Phase 3 stateful instance services
+        self.refiner = ReportRefinementService(settings, model_router)
+        self.pdf_exporter = PDFExportService(settings)
 
     async def _update_status(self, query: ResearchQuery, status: str) -> None:
         """Utility for pushing state-machine step increments to the database safely."""
@@ -46,7 +61,7 @@ class ResearchPipeline:
         self,
         request: ResearchQueryRequest,
         query_record: ResearchQuery
-    ) -> tuple[ResearchReport, PlannerOutput]:
+    ) -> tuple[LongFormReport, PlannerOutput, QualityReport, ExportMetadata]:
         """
         Executes the Phase 2 research pipeline exactly as defined in the target architecture.
         """
@@ -94,20 +109,44 @@ class ResearchPipeline:
             await self._update_status(query_record, "SYNTHESIZING")
             report = await self.synthesizer.synthesize(reasoning_out, analyzed, request.query)
 
-            # DB Finalization
-            db_report = Report(
-                user_id=query_record.user_id,
-                research_query_id=query_record.id,
-                title=f"Research on: {request.query[:100]}",
-                content=report.model_dump_json(indent=2),
-                format="JSON"
-            )
-            self.db.add(db_report)
+            # ----- PHASE 3 QUALITY PERFECTION LAYER ----- #
 
-            query_record.result_summary = report.summary
+            # Stage 8. Citation Formatting (Sync logic)
+            await self._update_status(query_record, "CITING")
+            citations, duplicates_count = CitationService.build(analyzed)
+
+            # Stage 9. Long-Form Academic Structuring (Sync logic)
+            await self._update_status(query_record, "STRUCTURING")
+            long_form = LongFormStructurerService.build(report, reasoning_out, citations, request.query)
+
+            # Stage 10. Quality Guard Validation (Sync logic)
+            await self._update_status(query_record, "QUALITY_CHECK")
+            quality = QualityGuardService.check(citations, long_form.model_dump(), duplicates_count)
+
+            # Stage 11. LLM Polish Refinement (Async logic via GPT-4.1)
+            await self._update_status(query_record, "REFINING")
+            polished_long_form = await self.refiner.refine(long_form)
+
+            # Stage 12. PDF Report Generation (Sync logic)
+            await self._update_status(query_record, "EXPORTING")
+            from datetime import datetime
+            pdf_path = self.pdf_exporter.generate(polished_long_form, query_record.id)
+            export_metadata = ExportMetadata(
+                pdf_available=pdf_path is not None,
+                pdf_path=pdf_path,
+                generated_at=datetime.utcnow().isoformat() + "Z"
+            )
+
+            # Stage 13. Deep Memory Integration (Async DB injection)
+            await ResearchMemoryService.persist(
+                self.db, query_record, polished_long_form, quality, export_metadata
+            )
+
+            # Override standard Phase 2 completion string
+            query_record.result_summary = polished_long_form.abstract
             await self._update_status(query_record, "COMPLETED")
 
-            return report, plan
+            return polished_long_form, plan, quality, export_metadata
 
         except Exception as e:
             logger.error("pipeline_failed", query_id=str(query_record.id), error=str(e))

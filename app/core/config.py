@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     SEARCHXNG_TIMEOUT_SECONDS: int = 15
     SEARCHXNG_MAX_RESULTS: int = 10
 
+    # Phase 3 — PDF Export
+    PDF_EXPORT_DIR: str = "./exports"
+
     @computed_field
     def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
         """Constructs the async valid SQLAlchemy URI."""

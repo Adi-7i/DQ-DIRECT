@@ -26,13 +26,16 @@ async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
 app.dependency_overrides[get_db] = override_get_db
 
 @pytest.fixture(scope="session", autouse=True)
-def setup_logging():
+def setup_logging() -> None:
     """Ensure standard logging is initialized during tests instead of failing on empty structlog."""
     from app.core.logging import setup_logging as setup_app_logging
     setup_app_logging("ERROR")
 
-@pytest_asyncio.fixture(scope="session")
-def event_loop():
+from collections.abc import Generator
+
+
+@pytest_asyncio.fixture(scope="session") # type: ignore[type-var]
+def event_loop() -> Generator[asyncio.AbstractEventLoop, None, None]:
     """Create an instance of the default event loop for the test session."""
     loop = asyncio.get_event_loop_policy().new_event_loop()
     yield loop

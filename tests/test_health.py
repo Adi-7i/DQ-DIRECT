@@ -5,7 +5,7 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
-async def test_health_returns_200(client: AsyncClient):
+async def test_health_returns_200(client: AsyncClient) -> None:
     """Ensure the health endpoint is reachable and returns a success envelope."""
     # Patch the real DB check to avoid attempting connection to postgres during testing
     with patch("app.api.v1.health.check_db_connectivity", new_callable=AsyncMock) as mock_check:
@@ -19,7 +19,7 @@ async def test_health_returns_200(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_health_db_status_ok(client: AsyncClient):
+async def test_health_db_status_ok(client: AsyncClient) -> None:
     """Ensure the database reports as ok when connectivity checks pass."""
     with patch("app.api.v1.health.check_db_connectivity", new_callable=AsyncMock) as mock_check:
         mock_check.return_value = True
@@ -32,7 +32,7 @@ async def test_health_db_status_ok(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_health_db_status_degraded(client: AsyncClient):
+async def test_health_db_status_degraded(client: AsyncClient) -> None:
     """Ensure the API reports degraded status when the database is unreachable."""
     with patch("app.api.v1.health.check_db_connectivity", new_callable=AsyncMock) as mock_check:
         mock_check.return_value = False
@@ -46,7 +46,7 @@ async def test_health_db_status_degraded(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_health_schema(client: AsyncClient):
+async def test_health_schema(client: AsyncClient) -> None:
     """Validates the structure of the JSON response contains expected keys."""
     with patch("app.api.v1.health.check_db_connectivity", new_callable=AsyncMock) as mock_check:
         mock_check.return_value = True
