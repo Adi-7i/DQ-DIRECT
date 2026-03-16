@@ -29,4 +29,4 @@ async def test_planner_success() -> None:
     mock_router.generate.assert_called_once()
 
     call_kwargs = mock_router.generate.call_args.kwargs
-    assert call_kwargs.get("deployment") == settings.AZURE_DEPLOYMENT_PLANNER
+    assert call_kwargs.get("role") == "planner"

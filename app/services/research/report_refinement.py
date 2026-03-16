@@ -17,8 +17,7 @@ class ReportRefinementService:
     def __init__(self, settings: Settings, model_router: ModelRouter) -> None:
         self.settings = settings
         self.model_router = model_router
-        # Reuse existing Synthesis deployment mapping for final polish pass
-        self.deployment = settings.AZURE_DEPLOYMENT_SYNTHESIS
+
 
     async def refine(self, report: LongFormReport) -> LongFormReport:
         """
@@ -54,7 +53,7 @@ class ReportRefinementService:
         )
 
         try:
-            response = await self.model_router.generate(model_request, deployment=self.deployment)
+            response = await self.model_router.generate(model_request, role="synthesis")
 
             content = response.content.strip()
             if content.startswith("```json"):

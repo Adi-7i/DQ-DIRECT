@@ -15,7 +15,7 @@ class WebpageAnalysisService:
     def __init__(self, settings: Settings, model_router: ModelRouter) -> None:
         self.settings = settings
         self.model_router = model_router
-        self.deployment = settings.AZURE_DEPLOYMENT_WEBPAGE_ANALYSIS
+
 
     async def analyze(self, sources: list[SearchResult]) -> list[AnalyzedSource]:
         """
@@ -56,7 +56,7 @@ class WebpageAnalysisService:
         )
 
         try:
-            response = await self.model_router.generate(model_request, deployment=self.deployment)
+            response = await self.model_router.generate(model_request, role="webpage_analysis")
 
             content = response.content.strip()
             if content.startswith("```json"):

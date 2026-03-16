@@ -15,7 +15,7 @@ class SynthesisService:
     def __init__(self, settings: Settings, model_router: ModelRouter) -> None:
         self.settings = settings
         self.model_router = model_router
-        self.deployment = settings.AZURE_DEPLOYMENT_SYNTHESIS
+
 
     async def synthesize(self, reasoning: ReasoningOutput, sources: list[AnalyzedSource], original_query: str) -> ResearchReport:
         """
@@ -55,7 +55,7 @@ class SynthesisService:
         )
 
         try:
-            response = await self.model_router.generate(model_request, deployment=self.deployment)
+            response = await self.model_router.generate(model_request, role="synthesis")
 
             content = response.content.strip()
             if content.startswith("```json"):

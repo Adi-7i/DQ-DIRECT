@@ -12,7 +12,7 @@ class EmbeddingService:
     def __init__(self, settings: Settings, model_router: ModelRouter) -> None:
         self.settings = settings
         self.model_router = model_router
-        self.deployment = settings.AZURE_DEPLOYMENT_EMBEDDING
+
 
     async def embed_sources(self, sources: list[AnalyzedSource]) -> list[EmbeddedSource]:
         """
@@ -23,7 +23,7 @@ class EmbeddingService:
         for s in sources:
             text_to_embed = f"{s.title}\n{s.snippet}"
             try:
-                vector = await self.model_router.embed(text=text_to_embed, deployment=self.deployment)
+                vector = await self.model_router.embed(text=text_to_embed, role="embedding")
                 embedded.append(EmbeddedSource(
                     **s.model_dump(),
                     embedding=vector

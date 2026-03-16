@@ -13,7 +13,7 @@ class ReasoningService:
     def __init__(self, settings: Settings, model_router: ModelRouter) -> None:
         self.settings = settings
         self.model_router = model_router
-        self.deployment = settings.AZURE_DEPLOYMENT_REASONING
+
 
     async def reason(self, context: str, original_query: str) -> ReasoningOutput:
         """
@@ -44,8 +44,7 @@ class ReasoningService:
         )
 
         try:
-            # We pass use_reasoning=True to signal downstream logical fallback routing if needed natively
-            response = await self.model_router.generate(model_request, use_reasoning=True, deployment=self.deployment)
+            response = await self.model_router.generate(model_request, role="reasoning")
 
             content = response.content.strip()
             if content.startswith("```json"):

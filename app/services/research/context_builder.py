@@ -13,7 +13,7 @@ class ContextBuilderService:
     def __init__(self, settings: Settings, model_router: ModelRouter) -> None:
         self.settings = settings
         self.model_router = model_router
-        self.deployment = settings.AZURE_DEPLOYMENT_CONTEXT_BUILDER
+
 
     async def build(self, sources: list[EmbeddedSource], planner_output: PlannerOutput) -> str:
         """
@@ -51,7 +51,7 @@ class ContextBuilderService:
         )
 
         try:
-            response = await self.model_router.generate(model_request, deployment=self.deployment)
+            response = await self.model_router.generate(model_request, role="context_builder")
             return response.content
         except Exception as e:
             logger.error("context_builder_failed", error=str(e))
