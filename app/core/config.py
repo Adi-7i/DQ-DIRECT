@@ -29,11 +29,12 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = []
 
     # PostgreSQL configuration
-    POSTGRES_USER: str
-    POSTGRES_PASSWORD: str
-    POSTGRES_SERVER: str
+    DATABASE_URL: str | None = None
+    POSTGRES_USER: str | None = None
+    POSTGRES_PASSWORD: str | None = None
+    POSTGRES_SERVER: str | None = None
     POSTGRES_PORT: int = 5432
-    POSTGRES_DB: str
+    POSTGRES_DB: str | None = None
 
     LOG_LEVEL: str = "INFO"
 
@@ -90,6 +91,23 @@ class Settings(BaseSettings):
             raise ValueError("Base URL must not be empty")
         return normalized
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("DATABASE_URL must be a string")
+
+        normalized = value.strip()
+        if not normalized:
+            return None
+        if normalized.startswith("postgres://"):
+            normalized = "postgresql://" + normalized[len("postgres://") :]
+        if normalized.startswith("postgresql://"):
+            normalized = "postgresql+asyncpg://" + normalized[len("postgresql://") :]
+        return normalized
+
     @staticmethod
     def _validate_deployment_name(name: str) -> None:
         if not name:
@@ -124,17 +142,39 @@ class Settings(BaseSettings):
         self.PROVIDER_MAP = MappingProxyType(provider_map)
         return self
 
+    @model_validator(mode="after")
+    def _validate_database_config(self) -> "Settings":
+        if self.DATABASE_URL:
+            return self
+
+        required_db_fields = {
+            "POSTGRES_USER": self.POSTGRES_USER,
+            "POSTGRES_PASSWORD": self.POSTGRES_PASSWORD,
+            "POSTGRES_SERVER": self.POSTGRES_SERVER,
+            "POSTGRES_DB": self.POSTGRES_DB,
+        }
+        missing = [name for name, value in required_db_fields.items() if not value]
+        if missing:
+            raise ValueError(
+                "Set DATABASE_URL or provide all POSTGRES_* settings. "
+                f"Missing: {', '.join(missing)}"
+            )
+        return self
+
     @computed_field
-    def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
+    def SQLALCHEMY_DATABASE_URI(self) -> str:
         """Constructs the async valid SQLAlchemy URI."""
-        return PostgresDsn.build(
+        if self.DATABASE_URL:
+            return self.DATABASE_URL
+
+        return str(PostgresDsn.build(
             scheme="postgresql+asyncpg",
             username=self.POSTGRES_USER,
             password=self.POSTGRES_PASSWORD,
             host=self.POSTGRES_SERVER,
             port=self.POSTGRES_PORT,
             path=f"{self.POSTGRES_DB}",
-        )
+        ))
 
 
 @lru_cache
