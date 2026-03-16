@@ -44,3 +44,11 @@ class IngestionResult:
     paragraph_count: int
     text_block_count: int
     section_count: int
+
+
+@dataclass(slots=True)
+class RetrievedSemanticSection:
+    section_text: str
+    similarity_score: float
+    document_source: str
+    section_type: str

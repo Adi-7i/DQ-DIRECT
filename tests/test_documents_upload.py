@@ -9,14 +9,21 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
+from app.core.embedding import EXPECTED_EMBEDDING_DIMENSION
 from app.core.security import get_current_user_stub
+from app.integrations import get_model_router
 from app.main import app
 from app.models.document import Document
 from app.models.document_section import DocumentSection
+from app.models.document_section_embedding import DocumentSectionEmbedding
 from app.models.user import User
 from tests.conftest import TestingSessionLocal
 
 TEST_USER_ID = uuid.UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+
+
+def _test_embedding_vector() -> list[float]:
+    return [0.1] * EXPECTED_EMBEDDING_DIMENSION
 
 
 @pytest.fixture(autouse=True)
@@ -27,6 +34,17 @@ def override_auth_dependency() -> Generator[None, None, None]:
     app.dependency_overrides[get_current_user_stub] = _auth_stub
     yield
     app.dependency_overrides.pop(get_current_user_stub, None)
+
+
+@pytest.fixture(autouse=True)
+def override_model_router_dependency() -> Generator[None, None, None]:
+    class _StubModelRouter:
+        async def embed(self, text: str, role: str = "embedding") -> list[float]:
+            return _test_embedding_vector()
+
+    app.dependency_overrides[get_model_router] = lambda: _StubModelRouter()
+    yield
+    app.dependency_overrides.pop(get_model_router, None)
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -168,7 +186,7 @@ async def test_upload_supported_document_types(
     async with TestingSessionLocal() as session:
         document = await session.scalar(select(Document).where(Document.id == document_id))
         assert document is not None
-        assert document.status == "parsed"
+        assert document.status == "embedded"
 
         result = await session.execute(
             select(DocumentSection)
@@ -176,8 +194,13 @@ async def test_upload_supported_document_types(
             .order_by(DocumentSection.section_order)
         )
         sections = result.scalars().all()
+        embedding_result = await session.execute(
+            select(DocumentSectionEmbedding).where(DocumentSectionEmbedding.document_id == document_id)
+        )
+        embeddings = embedding_result.scalars().all()
 
     assert len(sections) == body["data"]["section_count"]
+    assert len(embeddings) == len(sections)
     assert [section.section_order for section in sections] == list(range(1, len(sections) + 1))
     assert all(section.section_type for section in sections)
     assert all(section.raw_text.strip() for section in sections)

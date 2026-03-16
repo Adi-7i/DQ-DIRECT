@@ -9,6 +9,7 @@ from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
     from app.models.document_section import DocumentSection
+    from app.models.document_section_embedding import DocumentSectionEmbedding
     from app.models.user import User
 
 
@@ -31,8 +32,13 @@ class Document(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         back_populates="document",
         cascade="all, delete-orphan",
     )
+    section_embeddings: Mapped[list["DocumentSectionEmbedding"]] = relationship(
+        "DocumentSectionEmbedding",
+        back_populates="document",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
-        CheckConstraint("status IN ('uploaded', 'parsed', 'failed')", name="ck_document_status"),
+        CheckConstraint("status IN ('uploaded', 'parsed', 'embedded', 'failed')", name="ck_document_status"),
         Index("ix_document_user_created", "user_id", "created_at"),
     )
