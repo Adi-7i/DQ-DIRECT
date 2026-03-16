@@ -16,7 +16,7 @@ class UserSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """
     Tracks active user sessions and refresh tokens for secure invalidation.
     """
-    
+
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
     token_jti: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

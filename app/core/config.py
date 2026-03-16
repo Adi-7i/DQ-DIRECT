@@ -1,4 +1,3 @@
-import uuid
 from functools import lru_cache
 from typing import Literal
 
@@ -39,6 +38,19 @@ class Settings(BaseSettings):
     AZURE_OPENAI_API_VERSION: str
     AZURE_DEPLOYMENT_NAME: str
 
+    # Phase 2 — per-role model deployment names
+    AZURE_DEPLOYMENT_PLANNER: str
+    AZURE_DEPLOYMENT_WEBPAGE_ANALYSIS: str
+    AZURE_DEPLOYMENT_CONTEXT_BUILDER: str
+    AZURE_DEPLOYMENT_REASONING: str
+    AZURE_DEPLOYMENT_SYNTHESIS: str
+    AZURE_DEPLOYMENT_EMBEDDING: str
+
+    # Phase 2 — SearchXNG
+    SEARCHXNG_BASE_URL: str
+    SEARCHXNG_TIMEOUT_SECONDS: int = 15
+    SEARCHXNG_MAX_RESULTS: int = 10
+
     @computed_field
     def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
         """Constructs the async valid SQLAlchemy URI."""
@@ -52,7 +64,7 @@ class Settings(BaseSettings):
         )
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """Returns a cached instance of settings to avoid re-parsing."""
     return Settings()

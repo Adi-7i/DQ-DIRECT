@@ -1,7 +1,7 @@
 from typing import Any
 
-from openai import AsyncAzureOpenAI
 import structlog
+from openai import AsyncAzureOpenAI
 
 from app.core.config import get_settings
 from app.core.exceptions import AppError
@@ -19,7 +19,7 @@ class AzureAIClient:
     Central wrapper around Azure OpenAI.
     Handles token limits, basic retries (via openai client), and standardises exceptions.
     """
-    
+
     def __init__(self) -> None:
         settings = get_settings()
         # Initialize the underlying official async client
@@ -31,16 +31,16 @@ class AzureAIClient:
         self.default_deployment = settings.AZURE_DEPLOYMENT_NAME
 
     async def chat(
-        self, 
-        messages: list[Any], 
-        deployment_name: str | None = None, 
+        self,
+        messages: list[Any],
+        deployment_name: str | None = None,
         **kwargs: Any
     ) -> dict[str, Any]:
         """
         Executes a chat completion request.
         """
         target_deployment = deployment_name or self.default_deployment
-        
+
         try:
             response = await self.client.chat.completions.create(
                 model=target_deployment,
@@ -49,10 +49,10 @@ class AzureAIClient:
             )
             # In Phase 1 we return the raw dict, later phases may parse with Pydantic
             return response.model_dump()
-            
+
         except Exception as e:
             logger.error("azure_chat_failed", deployment=target_deployment, error=str(e))
-            raise IntegrationError("AI provider failed to generate a response", details=str(e))
+            raise IntegrationError("AI provider failed to generate a response", details=str(e)) from e
 
     async def embed(self, text: str, deployment_name: str, **kwargs: Any) -> list[float]:
         """
@@ -67,4 +67,4 @@ class AzureAIClient:
             return response.data[0].embedding
         except Exception as e:
             logger.error("azure_embedding_failed", deployment=deployment_name, error=str(e))
-            raise IntegrationError("AI provider failed to generate embeddings", details=str(e))
+            raise IntegrationError("AI provider failed to generate embeddings", details=str(e)) from e

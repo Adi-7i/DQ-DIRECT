@@ -1,9 +1,8 @@
-import uuid
 from typing import Any
 
+import structlog
 from fastapi import Request
 from fastapi.responses import JSONResponse
-import structlog
 
 logger = structlog.get_logger()
 
@@ -58,7 +57,7 @@ class InternalError(AppError):
 async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     """Handles domain-specific `AppError` exceptions, formatting them into standard responses."""
     request_id = request.headers.get("X-Request-ID")
-    
+
     if exc.status_code >= 500:
         logger.error(
             "app_error",
@@ -83,7 +82,7 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         },
         "request_id": request_id,
     }
-    
+
     if exc.details:
         content["error"]["details"] = exc.details
 
@@ -93,7 +92,7 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Catches unhandled exceptions to ensure the API still returns a consistent JSON envelope."""
     request_id = request.headers.get("X-Request-ID")
-    
+
     logger.exception(
         "unhandled_exception",
         path=request.url.path,

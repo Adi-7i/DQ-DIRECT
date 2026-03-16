@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import APIRouter
@@ -18,9 +18,9 @@ router = APIRouter()
 )
 async def health_check() -> HealthResponse:
     """Probes the application and database for readiness."""
-    
+
     db_ok = await check_db_connectivity()
-    
+
     # In future phases, Redis and Celery checks can be added here
     components = {
         "database": ComponentHealth(
@@ -28,16 +28,16 @@ async def health_check() -> HealthResponse:
             message="Connected" if db_ok else "Connection failed",
         )
     }
-    
+
     overall_status = "ok" if db_ok else "degraded"
-    
+
     if overall_status != "ok":
         logger.warning("health_check_degraded", components=components)
-        
+
     status = HealthStatus(
         status=overall_status,
         version="1.0.0",  # Could be pulled from env or config
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         components=components,
     )
 

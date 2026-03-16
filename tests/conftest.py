@@ -1,5 +1,5 @@
 import asyncio
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 import pytest
 import pytest_asyncio
@@ -52,7 +52,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
     """Async HTTP client that sends requests directly to the FastAPI app."""
     settings = get_settings()
     async with AsyncClient(
-        transport=ASGITransport(app=app), 
+        transport=ASGITransport(app=app),
         base_url=f"http://test{settings.API_V1_STR}"
     ) as ac:
         yield ac

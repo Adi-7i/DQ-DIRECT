@@ -1,12 +1,12 @@
 import time
 import uuid
+from collections.abc import Callable
+from typing import Any
 
 import structlog
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from typing import Callable, Any
-from datetime import datetime
 
 logger = structlog.get_logger()
 
@@ -17,7 +17,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Response:
         request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
         structlog.contextvars.bind_contextvars(request_id=request_id)
-        
+
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         structlog.contextvars.clear_contextvars()
@@ -29,7 +29,7 @@ class RequestTimingMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Callable[..., Any]) -> Response:
         start_time = time.perf_counter()
-        
+
         try:
             response = await call_next(request)
             elapsed_ms = (time.perf_counter() - start_time) * 1000

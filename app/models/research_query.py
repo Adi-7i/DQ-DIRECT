@@ -1,13 +1,15 @@
 import uuid
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, Index, String, Text
+from sqlalchemy import ForeignKey, Index, String, Text, JSON
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+PG_JSONB = JSON().with_variant(JSONB, "postgresql")
+
 if TYPE_CHECKING:
-    from app.models.user import User
     from app.models.report import Report
+    from app.models.user import User
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
@@ -21,7 +23,7 @@ class ResearchQuery(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
     query_text: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="PENDING", nullable=False)
-    parameters: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    parameters: Mapped[dict[str, Any] | None] = mapped_column(PG_JSONB, nullable=True)
     result_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     user: Mapped["User"] = relationship("User", back_populates="research_queries")

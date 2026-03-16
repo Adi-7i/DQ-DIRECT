@@ -1,5 +1,7 @@
+# Override default SSL context using certifi for wider cert authority support
+import os
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 import certifi
 import structlog
@@ -17,8 +19,6 @@ from app.core.middleware import (
 )
 from app.db.session import engine
 
-# Override default SSL context using certifi for wider cert authority support
-import os
 os.environ["SSL_CERT_FILE"] = certifi.where()
 
 logger = structlog.get_logger()
@@ -41,7 +41,7 @@ def create_application() -> FastAPI:
     routers, and exception handlers configured safely.
     """
     settings = get_settings()
-    
+
     # Initialize structured logging globally
     setup_logging(log_level=settings.LOG_LEVEL)
 

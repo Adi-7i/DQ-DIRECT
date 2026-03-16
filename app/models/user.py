@@ -5,9 +5,9 @@ from sqlalchemy import Boolean, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
-    from app.models.session import UserSession
-    from app.models.research_query import ResearchQuery
     from app.models.report import Report
+    from app.models.research_query import ResearchQuery
+    from app.models.session import UserSession
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin

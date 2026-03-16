@@ -4,6 +4,7 @@ from typing import Any
 
 import structlog
 
+
 def setup_logging(log_level: str = "INFO") -> None:
     """
     Configures structured JSON logging for the application.
