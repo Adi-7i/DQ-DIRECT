@@ -80,6 +80,8 @@ class Settings(BaseSettings):
 
     # Phase 3 — PDF Export
     PDF_EXPORT_DIR: str = "./exports"
+    DOCUMENT_UPLOAD_DIR: str = "./uploads/documents"
+    DOCUMENT_MAX_FILE_SIZE_BYTES: int = 25 * 1024 * 1024
 
     @field_validator("CYNERZA_BASE_URL", "GPT4_BASE_URL", mode="before")
     @classmethod

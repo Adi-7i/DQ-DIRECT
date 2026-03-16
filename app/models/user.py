@@ -5,6 +5,7 @@ from sqlalchemy import Boolean, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
+    from app.models.document import Document
     from app.models.report import Report
     from app.models.research_query import ResearchQuery
     from app.models.session import UserSession
@@ -29,3 +30,4 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     sessions: Mapped[list["UserSession"]] = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
     research_queries: Mapped[list["ResearchQuery"]] = relationship("ResearchQuery", back_populates="user", cascade="all, delete-orphan")
     reports: Mapped[list["Report"]] = relationship("Report", back_populates="user", cascade="all, delete-orphan")
+    documents: Mapped[list["Document"]] = relationship("Document", back_populates="user", cascade="all, delete-orphan")
